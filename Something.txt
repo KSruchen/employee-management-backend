@@ -1,0 +1,134 @@
+Yes, you can absolutely change your Spring Boot project's Java version from 17 to 21. Since Java 21 is the next Long-Term Support (LTS) version after 17, the upgrade process is generally smooth, and your existing code should work without any changes.
+
+Here is a step-by-step guide to properly update your project in Spring Tool Suite (STS).
+
+## 1. Install Java 21 JDK
+First, ensure you have a Java 21 Development Kit (JDK) installed on your system. If you don't, you can download one from a provider like Oracle, Adoptium (Temurin), or Amazon Corretto.
+
+Next, you must make STS aware of this new JDK installation:
+
+Go to Window -> Preferences.
+
+Navigate to Java -> Installed JREs.
+
+Click Add..., select Standard VM, and navigate to the directory where you installed Java 21.
+
+After adding it, check the box next to Java 21 in the list to make it the default for new projects.
+
+## 2. Update Your Build Configuration
+You need to tell your project's build system (Maven or Gradle) to use Java 21.
+
+If you are using Maven (pom.xml)
+Open your pom.xml file and find the <properties> section. Change the java.version property from 17 to 21.
+
+Change this:
+
+XML
+
+<properties>
+    <java.version>17</java.version>
+</properties>
+To this:
+
+XML
+
+<properties>
+    <java.version>21</java.version>
+</properties>
+After saving the pom.xml file, right-click on your project, go to Maven, and select Update Project. This will force Maven to re-evaluate the project settings with the new Java version.
+
+If you are using Gradle (build.gradle)
+Open your build.gradle file and update the source compatibility version.
+
+Change this:
+
+Groovy
+
+sourceCompatibility = '17'
+To this:
+
+Groovy
+
+sourceCompatibility = '21'
+After saving the file, right-click on your project, go to Gradle, and select Refresh Gradle Project.
+
+## 3. Update Project-Specific Settings in STS
+Finally, confirm that the IDE's project settings are aligned.
+
+Right-click on your project in the Package Explorer and select Properties.
+
+Go to Java Build Path on the left menu.
+
+In the Libraries tab, check the "JRE System Library". It should now say something like [JavaSE-21]. If it still says 17, click on it, select Edit..., and choose the Java 21 JRE.
+
+Next, go to the Java Compiler section on the left menu.
+
+Ensure that the "Compiler compliance level" is set to 21.
+
+## 4. Clean and Rebuild
+After making these changes, it's a good practice to clean and rebuild your project to ensure everything compiles correctly with the new JDK.
+
+In STS, go to Project -> Clean..., select your project, and click Clean.
+
+Your project is now configured to use Java 21! You can run it as usual. You can also start using new Java 21 features like Virtual Threads, Record Patterns, and Sequenced Collections.
+
+
+
+
+
+You cannot use your "Employee" connection right now because your Oracle database or pluggable database (orclpdb) is not open. This is why you keep getting the error:
+ORA-01109: database not open
+
+Even though you have a connection defined with the SYSTEM user, your Oracle database must be started and opened for any connection (other than SYSDBA) to work.
+
+Why "Employee" Connection Is Not Working
+Only SYSDBA (e.g., via "EMPLOYEE1" using SYS/SYSDBA) can open the database.
+
+All normal users (SYSTEM, HR, etc.) can only connect after the database is fully open.
+
+Step-by-Step Fix
+1. Stay Connected with SYS/SYSDBA ("EMPLOYEE1")
+
+Open a worksheet/tab with your "EMPLOYEE1" (the SYS/SYSDBA connection).
+
+2. Run These Commands in the Worksheet:
+
+sql
+-- Start the root container if not already open (won't hurt if already started)
+startup;
+
+-- Open all pluggable databases
+alter pluggable database all open;
+
+-- Or just your PDB:
+alter pluggable database orclpdb open;
+If you get "already started" or "already open" messages, that's fine.
+
+3. Confirm PDB Is Open:
+
+sql
+select name, open_mode from v$pdbs;
+Your orclpdb should show READ WRITE.
+
+4. Now Try Your "Employee" Connection AGAIN
+
+It will work now, and you can open worksheets, run queries, and use your backend.
+
+Final Configuration for Backend
+Keep your application.properties like this (matching your previous Employee connection):
+
+text
+spring.datasource.url=jdbc:oracle:thin:@localhost:1521/orclpdb
+spring.datasource.username=SYSTEM
+spring.datasource.password=YourSystemPassword
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.OracleDialect
+server.port=8080
+Summary:
+
+Open the database as SYS/SYSDBA first, then use your normal "Employee" connection for all normal app access and backend connectivity.
+
+You only need to use the SYS/SYSDBA connection for administrative tasks (opening, startup, password reset, etc.).
+
+Let me know if you get a new error after running the PDB open commands!
